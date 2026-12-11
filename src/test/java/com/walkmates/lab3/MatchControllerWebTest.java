@@ -1,5 +1,8 @@
 package com.walkmates.lab3;
 
+import com.walkmates.model.Listing;
+import com.walkmates.model.ListingType;
+import com.walkmates.model.Seeker;
 import com.walkmates.repository.ListingRepository;
 import com.walkmates.repository.SeekerRepository;
 import com.walkmates.service.ai.MatchExplanationService;
@@ -15,6 +18,7 @@ import java.util.Optional;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -46,7 +50,21 @@ class MatchControllerWebTest {
                 .andExpect(status().isNotFound());
     }
 
-    // TODO: stub a seeker + listing and a canned explanation, assert 200 + JSON body.
-    // OPTIONAL EXTENSION: make the mocked service return the fallback text and assert the
-    // endpoint still returns 200; also cover the listing-missing 404 path separately.
+    @Test
+    @DisplayName("GET explain returns 200 with match details")
+    void explainReturns200() throws Exception {
+        Seeker sk = new Seeker("pat@example.com", "Pat", "0701112233");
+        Listing lst = new Listing("provider-1", "Walk Rex", "Friendly dog", ListingType.DOG_WALK);
+        String reply = "A friendly dog suits this seeker.";
+        when(seekers.findById(sk.getId())).thenReturn(Optional.of(sk));
+        when(listings.findById(lst.getId())).thenReturn(Optional.of(lst));
+        when(matchExplanation.explainMatch(sk, lst)).thenReturn(reply);
+
+        mvc.perform(get("/api/match/{seekerId}/explain", sk.getId())
+                        .param("listingId", lst.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.seekerId").value(sk.getId()))
+                .andExpect(jsonPath("$.listingId").value(lst.getId()))
+                .andExpect(jsonPath("$.explanation").value(reply));
+    }
 }
